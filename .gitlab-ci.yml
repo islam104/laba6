@@ -1,0 +1,52 @@
+image: maven:3.9.9-eclipse-temurin-21
+
+stages:
+  - compile
+  - test
+  - package
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/recruting_db"
+  SPRING_DATASOURCE_USERNAME: "recruting_user"
+  SPRING_DATASOURCE_PASSWORD: "recruting_password"
+
+cache:
+  paths:
+    - .m2/repository
+
+services:
+  - name: postgres:15
+    alias: postgres
+    variables:
+      POSTGRES_DB: "recruting_db"
+      POSTGRES_USER: "recruting_user"
+      POSTGRES_PASSWORD: "recruting_password"
+
+before_script:
+  - chmod +x mvnw
+  - |
+    if [ -n "$TLS_KEYSTORE_B64" ]; then
+      mkdir -p .secrets/tls
+      echo "$TLS_KEYSTORE_B64" | base64 -d > .secrets/tls/server-keystore.p12
+    fi
+
+compile:
+  stage: compile
+  script:
+    - ./mvnw -B -DskipTests compile
+
+test:
+  stage: test
+  script:
+    - ./mvnw -B test
+
+package:
+  stage: package
+  script:
+    - ./mvnw -B -DskipTests package
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - target/*.jar
