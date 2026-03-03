@@ -29,6 +29,7 @@ jobs:
       SPRING_DATASOURCE_USERNAME: recruting_user
       SPRING_DATASOURCE_PASSWORD: recruting_password
       TLS_KEYSTORE_PASSWORD: ${{ secrets.TLS_KEYSTORE_PASSWORD }}
+      TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
 
     steps:
       - name: Checkout
@@ -42,10 +43,13 @@ jobs:
           cache: maven
 
       - name: Restore TLS keystore (optional, from secret)
-        if: ${{ secrets.TLS_KEYSTORE_B64 != '' }}
         run: |
-          mkdir -p .secrets/tls
-          echo "${{ secrets.TLS_KEYSTORE_B64 }}" | base64 --decode > .secrets/tls/server-keystore.p12
+          if [ -n "${TLS_KEYSTORE_B64:-}" ]; then
+            mkdir -p .secrets/tls
+            echo "${TLS_KEYSTORE_B64}" | base64 --decode > .secrets/tls/server-keystore.p12
+          else
+            echo "TLS_KEYSTORE_B64 is empty, skip keystore restore"
+          fi
 
       - name: Compile
         run: ./mvnw -B -DskipTests compile
