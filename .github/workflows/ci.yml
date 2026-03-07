@@ -52,13 +52,17 @@ jobs:
           fi
 
       - name: Compile
-        run: ./mvnw -B -DskipTests compile
+        run: ./mvnw -B compile
 
       - name: Test
         run: ./mvnw -B test
 
+      - name: Ensure tests were executed
+        run: |
+          test -f target/surefire-reports/TEST-com.recruting.demo.DemoApplicationTests.xml
+
       - name: Package
-        run: ./mvnw -B -DskipTests package
+        run: ./mvnw -B package
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
